@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{46594200-1111-2222-3333-444455550001}</ProjectGuid>
+    <RootNamespace>fyb_lib</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(SolutionDir)build\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\obj\fyb_lib\$(Configuration)\</IntDir>
+    <TargetName>fyb</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(SolutionDir)build\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\obj\fyb_lib\$(Configuration)\</IntDir>
+    <TargetName>fyb</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(SolutionDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(SolutionDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\core\anti_debug.cpp" />
+    <ClCompile Include="src\core\mem_guard.cpp" />
+    <ClCompile Include="src\core\peb_import.cpp" />
+    <ClCompile Include="src\crypto\entropy_shaper.cpp" />
+    <ClCompile Include="src\crypto\key_ratchet.cpp" />
+    <ClCompile Include="src\crypto\stream_cipher.cpp" />
+    <ClCompile Include="src\pe\pe_hardener.cpp" />
+    <ClCompile Include="src\vault\asset_pack.cpp" />
+    <ClCompile Include="src\vault\secret_store.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\fyb\fyb.h" />
+    <ClInclude Include="include\fyb\core\anti_debug.h" />
+    <ClInclude Include="include\fyb\core\cff.h" />
+    <ClInclude Include="include\fyb\core\fence.h" />
+    <ClInclude Include="include\fyb\core\hash.h" />
+    <ClInclude Include="include\fyb\core\mba.h" />
+    <ClInclude Include="include\fyb\core\mem_guard.h" />
+    <ClInclude Include="include\fyb\core\peb_import.h" />
+    <ClInclude Include="include\fyb\core\types.h" />
+    <ClInclude Include="include\fyb\crypto\ct_crypt.h" />
+    <ClInclude Include="include\fyb\crypto\entropy_shaper.h" />
+    <ClInclude Include="include\fyb\crypto\key_ratchet.h" />
+    <ClInclude Include="include\fyb\crypto\stream_cipher.h" />
+    <ClInclude Include="include\fyb\pe\pe_hardener.h" />
+    <ClInclude Include="include\fyb\vault\asset_pack.h" />
+    <ClInclude Include="include\fyb\vault\secret_store.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
+

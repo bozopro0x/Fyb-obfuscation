@@ -1,127 +1,106 @@
+<div align="center">
+
 # Fyb-obfuscation
 
-C++17 compile-time obfuscation framework and post-link PE32/PE32+ (`x86` / `x64`) executable hardener for Windows binaries.
+**C++17 Compile-Time Obfuscation Framework & Post-Link PE32/PE32+ Binary Hardener**
 
-Created and authored by **BOZO**.
+[![Language](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square&logo=cplusplus)](https://isocpp.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x86%20%7C%20x64-0078D6?style=flat-square&logo=windows)](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
+[![Version](https://img.shields.io/badge/Version-2.1.0-4CAF50?style=flat-square)](https://github.com/bozopr00x/Fyb-obfuscation)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
----
-
-## Technical Architecture & Core Algorithms
-
-`Fyb-obfuscation` is built to protect Windows binaries against static disassembly, symbolic execution, automated unpacking, and debugger attachment without relying on runtime dependencies or external packers. It is structured into two main components:
-
-1. **`fyb.exe`**: Post-link Portable Executable (PE) hardener and patcher.
-2. **`fyb.lib` / SDK Headers**: Header-only and compiled C++17 modules for source-level hardening.
+</div>
 
 ---
 
-### 1. In-Place Code Encryption & Section Hardening
+## Overview
 
-* **OEP Prologue Encryption (`ep-code-crypt`)**:
-  * Instead of wrapping the original code into a compressed virtual container that triggers high entropy alarms across the entire binary, `fyb.exe` calculates the available space at the Original Entry Point (`OEP`) inside the executable section.
-  * Encrypts the entry prologue bytes (16 to 32 bytes) in-place using an arithmetic rolling cipher driven by the overall image digest.
-  * Renames the primary execution section to `bozo` and marks it with appropriate flags.
-  * When the process boots, the stub in the newly injected `.fyb` section executes first, performs integrity and anti-debugging checks, restores the prologue in memory, and jumps directly to the entry point.
+**Fyb-obfuscation** is a dual-layer software protection and intellectual property defense toolkit for Windows (`x86` / `x64`) native applications. It combines compile-time C++17 source transformations with a post-link Portable Executable (PE) hardener—without requiring external packers or runtime dependencies.
 
-* **Section Structure & Injection**:
-  * Appends a dedicated `.fyb` section (characteristics `0x60000020` - `IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_READ`).
-  * Emits an authentication seal block (`FybSealHeader`) containing:
-    * Magic identifier: `0x21425946` (`FYB!`)
-    * Integrity token: `0x5F425946 ^ 0xA53C9E71`
-    * Original Entry Point RVA
-    * Profile configuration bitmask
-    * 64-bit 8-round mixed image digest
+The framework is organized into two primary components:
 
----
-
-### 2. Cryptographic Algorithms & Primitives
-
-* **Authenticated Stream Cipher (`StreamCipher`)**:
-  * **Design**: 16-word (64-byte) ARX-based state machine inspired by ChaCha20/Salsa20 quarter-rounds (`Add-Rotate-Xor`).
-  * **Parameters**: 256-bit key (`k[0..7]`), 96-bit randomized nonce (`n0, n1, n2`), and a 64-bit block counter.
-  * **Rounds**: 12 unrolled quarter-round passes.
-  * **Authentication**: Emits an 8-byte Message Authentication Code (MAC) tag calculated via a high-diffusion 64-bit split-mix function over the ciphertext.
-
-* **Forward-Stepping Key Schedule (`KeyRatchet`)**:
-  * One-way cryptographic ratchet for asset encryption.
-  * At each epoch step $E$, the internal key state is transformed:
-    $$\text{State}_{E+1} = \text{Mix64}\left(\text{State}_E \oplus \text{Digest64}(\text{Context}) + E \cdot \phi\right)$$
-  * Past keys cannot be recovered from future states if compromised during execution.
-
-* **Shannon Entropy Shaping (`EntropyShaper`)**:
-  * High-entropy encrypted payloads normally trigger heuristic flags in scanner tools like Detect It Easy (DiE).
-  * `EntropyShaper::weave` inserts pseudo-randomized padding bytes at configurable cadences (default: every 6 bytes) according to a deterministic filler seed, lowering the byte distribution variance and maintaining realistic `.text` entropy levels (between 6.2 and 6.6 bits/byte).
-
-* **Compile-Time PRNG & Stream Cipher (`CtString`, `CtBlob`)**:
-  * Evaluated entirely at compile time via `constexpr` index sequences.
-  * Seeds are generated via a compile-time FNV-1a hash of `__FILE__`, `__LINE__`, and string length.
-  * Each character is rotated and mixed through a multi-pass PRNG keystream.
-
----
-
-### 3. Anti-Analysis, Opaque Predicates & Control Flow
-
-* **Mixed Boolean-Arithmetic (MBA)**:
-  * Replaces standard arithmetic operations with complex algebraic bitwise equivalents to defeat SMT solvers (such as Z3) and dynamic symbolic execution:
-    * Addition: $x + y = (x \oplus y) + 2(x \land y)$
-    * Subtraction: $x - y = (x \oplus y) - 2(\neg x \land y)$
-    * XOR: $x \oplus y = (x \lor y) - (x \land y)$
-    * AND: $x \land y = (x + y) - (x \lor y)$
-    * OR: $x \lor y = (x \land \neg y) + y$
-  * **Opaque Predicates (`opaque_true`, `opaque_false`)**: MBA identities evaluated with volatile memory barriers that the compiler cannot optimize away into constant values, forcing disassemblers into analyzing fake branches.
-
-* **Control-Flow Flattening (`StateDispatcher`)**:
-  * Transforms linear and nested control flow logic into a centralized, flattened `switch` state machine.
-  * State transitions are masked using MBA operations and dynamic salt values, preventing static decompilers from reconstructing function graphs.
-
-* **Dynamic PEB Import Resolution (`peb_import.h`)**:
-  * Traverses the Thread Environment Block (`TEB`) via `gs:[0x60]` (`x64`) or `fs:[0x30]` (`x86`) to locate the Process Environment Block (`PEB`).
-  * Walks the `InMemoryOrderModuleList` doubly linked list without calling `LoadLibraryA` or `GetModuleHandle`.
-  * Parses Export Address Tables (EAT) and matches exported functions against compile-time 32-bit case-insensitive hashes (`hash_ci32`), completely eliminating plain-text API strings from the Import Address Table (`IAT`).
-
----
-
-### 4. PE Hardening Passes
-
-| Pass | Command Flag | Mechanism |
+| Component | Artifact | Purpose |
 | :--- | :--- | :--- |
-| **PEB BeingDebugged** | `--peb-debug` | Directly inspects byte at offset `0x02` of the PEB (`BeingDebugged`). |
-| **PEB NtGlobalFlag** | `--nt-global` | Reads `NtGlobalFlag` (offset `0xBC` on x64, `0x68` on x86) for debugging heap flags (`0x70` = `FLG_HEAP_ENABLE_TAIL_CHECK \| FLG_HEAP_ENABLE_FREE_CHECK \| FLG_HEAP_VALIDATE_PARAMETERS`). |
-| **ProcessHeap ForceFlags** | `--heap-flags` | Inspects `ProcessHeap->ForceFlags` (offset `0x74` on x64) to detect debuggers that bypass `BeingDebugged`. |
-| **KUSER_SHARED_DATA** | `--kuser-kd` | Checks read-only user page `0x7FFE02D4` (`KdDebuggerEnabled`) for kernel-level debuggers. |
-| **RDTSC Delta Probe** | `--rdtsc` | Measures elapsed clock cycles across the stub prologue to detect hardware breakpoints and hypervisor single-stepping. |
-| **OEP Code Crypt** | `--ep-crypt` | In-place encryption of the original entry point instructions; dynamically restored at runtime. |
-| **Opaque Predicate Stub** | `--poly-stub` | Injects misaligned opcodes (`0xE8`, `0xEB`) behind opaque conditional branches to desynchronize linear disassemblers. |
-| **Import Scrubbing** | `--iat-scrub` | Clears `TimeDateStamp` and `ForwarderChain` fields in `IMAGE_IMPORT_DESCRIPTOR` structures and unlinks bound imports. |
-| **Metadata Stripping** | `--strip-meta` | Clears MSVC `Rich Header` signatures between DOS and NT headers, wipes `IMAGE_DIRECTORY_ENTRY_DEBUG`, and zeroes COFF symbol tables. |
-| **Stream Seal** | `--seal` | Signs the `.fyb` section, writes the author tag `Owner: BOZO`, and recalculates the PE image checksum. |
+| **CLI Hardener** | `fyb.exe` | Post-link PE32/PE32+ inspector, patcher, and section hardener. |
+| **Protection SDK** | `fyb.lib` & `include/fyb/` | Compile-time string/blob encryption, MBA, CFF, anti-debug, and secure storage. |
 
 ---
 
-## Command-Line Usage (`fyb.exe`)
+## Legal & Authorized Use
 
-### Interactive TUI
+> [!IMPORTANT]
+> **Fyb-obfuscation** is developed strictly for **legitimate software protection**, **intellectual property defense**, **DRM/licensing enforcement**, and **authorized security research**.
+>
+> - Use this software **only** on binaries, source code, and systems that you own or have explicit written authorization to protect or test.
+> - The authors and contributors assume no liability for misuse, unauthorized binary modification, or any damages resulting from the use of this software.
+> - Licensed under the **Apache License, Version 2.0** (see [`LICENSE`](LICENSE)).
 
-Launch without arguments or with a target binary:
+---
+
+## Table of Contents
+
+- [Core Architecture](#core-architecture)
+- [PE Hardening Passes](#pe-hardening-passes)
+- [CLI Usage](#cli-usage)
+- [SDK Integration](#sdk-integration)
+- [Project Structure](#project-structure)
+- [Building from Source](#building-from-source)
+- [License](#license)
+
+---
+
+## Core Architecture
+
+### 1. In-Place OEP Encryption & Section Hardening
+- **OEP Prologue Encryption (`--ep-crypt`)**: Encrypts the Original Entry Point (`OEP`) prologue bytes (16–32 bytes) in-place using an arithmetic rolling cipher keyed by the image digest, avoiding full-binary compression spikes.
+- **Dedicated `.fyb` Stub Section**: Injects an executable `.fyb` section (`0x60000020`) containing the runtime verification stub and `FybSealHeader` metadata (`FYB!` magic `0x21425946`, integrity token, OEP RVA, profile mask, and 64-bit 8-round image digest).
+
+### 2. Cryptographic Primitives
+- **Authenticated Stream Cipher (`StreamCipher`)**: 16-word (64-byte) ARX state machine with 256-bit key, 96-bit nonce, 64-bit block counter, 12 unrolled quarter-round passes, and an 8-byte split-mix MAC tag.
+- **Forward-Stepping Key Schedule (`KeyRatchet`)**: One-way key progression across epochs so compromised future states cannot recover prior keys:
+  $$\text{State}_{E+1} = \text{Mix64}\left(\text{State}_E \oplus \text{Digest64}(\text{Context}) + E \cdot \phi\right)$$
+- **Shannon Entropy Shaping (`EntropyShaper`)**: Interleaves deterministic padding bytes at configurable cadences to keep `.text` entropy within realistic bounds (`6.2`–`6.6` bits/byte).
+- **Compile-Time Encryption (`CtString`, `CtBlob`)**: Evaluated at compile time via `constexpr` index sequences and FNV-1a seeds derived from `__FILE__`, `__LINE__`, and literal length.
+
+### 3. Anti-Analysis & Control Flow Protection
+- **Mixed Boolean-Arithmetic (`mba.h`)**: Algebraic bitwise equivalents for `add`, `sub`, `xor`, `and`, `or`, and volatile-fenced `opaque_true` / `opaque_false` predicates.
+- **Control-Flow Flattening (`StateDispatcher`)**: Converts structured control flow into an MBA-masked `switch` state machine.
+- **Dynamic PEB Import Resolution (`peb_import.h`)**: Resolves APIs via `PEB->Ldr->InMemoryOrderModuleList` and compile-time 32-bit case-insensitive export hashes (`hash_ci32`), keeping sensitive imports out of the IAT.
+
+---
+
+## PE Hardening Passes
+
+| Pass | CLI Flag | Mechanism |
+| :--- | :--- | :--- |
+| **PEB BeingDebugged** | `--peb-debug` | Inspects `PEB.BeingDebugged` at offset `0x02`. |
+| **PEB NtGlobalFlag** | `--nt-global` | Checks `NtGlobalFlag` (`0xBC` x64 / `0x68` x86) for debug heap flags (`0x70`). |
+| **ProcessHeap ForceFlags** | `--heap-flags` | Reads `ProcessHeap->ForceFlags` to detect hidden debugger attachments. |
+| **KUSER_SHARED_DATA** | `--kuser-kd` | Checks `0x7FFE02D4` (`KdDebuggerEnabled`) for kernel-mode debugging. |
+| **RDTSC Delta Probe** | `--rdtsc` | Measures cycle deltas across the stub prologue to detect single-stepping. |
+| **OEP Code Crypt** | `--ep-crypt` | Encrypts the entry point prologue in-place and restores it at runtime. |
+| **Opaque Predicate Stub** | `--poly-stub` | Emits misaligned opcodes behind opaque branches to disrupt linear disassembly. |
+| **Import Scrubbing** | `--iat-scrub` | Clears `TimeDateStamp` / `ForwarderChain` in `IMAGE_IMPORT_DESCRIPTOR` and unlinks bound imports. |
+| **Metadata Stripping** | `--strip-meta` | Clears MSVC Rich Header signatures, `IMAGE_DIRECTORY_ENTRY_DEBUG`, and COFF symbol tables. |
+| **Stream Seal** | `--seal` | Signs the `.fyb` section and recalculates the PE image checksum. |
+
+---
+
+## CLI Usage
+
+### Interactive Mode
 
 ```bat
 fyb.exe
 fyb.exe target.exe
 ```
 
-### Headless & Batch Modes
+### Headless & Batch Mode
 
 ```bat
-:: Inspect PE structure, sections, and Shannon entropy
 fyb.exe --inspect target.exe
-
-:: Apply all hardening passes
 fyb.exe --in app.exe --out app_fyb.exe --preset all
-
-:: Apply stealth preset (skips intrusive timing checks)
 fyb.exe --in app.exe --out app_stealth.exe --preset stealth
-
-:: Granular toggle options
 fyb.exe --in app.exe --out app_custom.exe --rdtsc off --kuser-kd off --ep-crypt on
 ```
 
@@ -140,15 +119,12 @@ FYB_STR_DEF(kSecretEndpoint, "https://api.internal.network/v1/auth");
 FYB_BLOB_DEF(kSignKey, 0x46, 0x79, 0x62, 0x9E, 0x37, 0x79, 0xB9, 0x7F);
 
 int main() {
-    // 1. Compile-time decrypted string
     std::string endpoint = kSecretEndpoint.str();
 
-    // 2. Mixed Boolean-Arithmetic computation
     fyb::u32 v1 = FYB_INT(0x10A0u);
     fyb::u32 v2 = FYB_INT(0x0240u);
     fyb::u32 res = fyb::mba_add(v1, v2);
 
-    // 3. Dynamic API import by hash (no IAT entry)
     using GetProcessIdFn = DWORD(WINAPI*)();
     auto pfnGetPid = FYB_RESOLVE(GetProcessIdFn, L"kernel32.dll", "GetCurrentProcessId");
 
@@ -162,9 +138,34 @@ int main() {
 
 ---
 
+## Project Structure
+
+```text
+Fyb-obfuscation/
+├── include/fyb/
+│   ├── fyb.h
+│   ├── core/          (anti_debug, cff, fence, hash, mba, mem_guard, peb_import, types)
+│   ├── crypto/        (ct_crypt, entropy_shaper, key_ratchet, stream_cipher)
+│   ├── pe/            (pe_hardener)
+│   └── vault/         (asset_pack, secret_store)
+├── src/
+│   ├── cli/           (main.cpp)
+│   ├── core/
+│   ├── crypto/
+│   ├── pe/
+│   └── vault/
+├── examples/          (sdk_demo.cpp, license_guard_demo.cpp)
+├── CMakeLists.txt
+├── Fyb-obfuscation.sln
+├── build.bat
+└── LICENSE
+```
+
+---
+
 ## Building from Source
 
-### Visual Studio 2022 / MSVC CLI
+### MSVC Build Script
 
 ```bat
 build.bat Release
@@ -173,7 +174,7 @@ build.bat Debug
 
 ### Visual Studio IDE
 
-Open `Fyb-obfuscation.sln` and build the desired solution configuration (`x64` / `Release`).
+Open `Fyb-obfuscation.sln` and build the `x64` / `Release` configuration.
 
 ### CMake
 
@@ -186,4 +187,6 @@ cmake --build build --config Release
 
 ## License
 
-MIT License — Copyright (c) 2026 **BOZO**. All rights reserved.
+Copyright 2026 **BOZO**.
+
+Licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE) for the full license text.

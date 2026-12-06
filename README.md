@@ -6,7 +6,8 @@
 
 [![Language](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square&logo=cplusplus)](https://isocpp.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x86%20%7C%20x64-0078D6?style=flat-square&logo=windows)](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
-[![Version](https://img.shields.io/badge/Version-2.1.0-4CAF50?style=flat-square)](https://github.com/bozopr00x/Fyb-obfuscation)
+[![CI](https://github.com/bozopr00x/Fyb-obfuscation/actions/workflows/ci.yml/badge.svg)](https://github.com/bozopr00x/Fyb-obfuscation/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/Version-2.1.0-4CAF50?style=flat-square)](https://github.com/bozopr00x/Fyb-obfuscation/releases)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
 </div>

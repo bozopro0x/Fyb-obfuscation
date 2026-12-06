@@ -1,0 +1,30 @@
+name: Build & Verify
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-msvc:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        config: [ Debug, Release ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build (${{ matrix.config }})
+        run: cmake --build build --config ${{ matrix.config }}
+
+      - name: Run SDK & License Guard demos
+        run: |
+          .\build\${{ matrix.config }}\sdk_demo.exe
+          .\build\${{ matrix.config }}\license_guard_demo.exe
+          .\build\${{ matrix.config }}\fyb.exe --inspect .\build\${{ matrix.config }}\sdk_demo.exe

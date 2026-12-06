@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build Release
+        run: cmake --build build --config Release
+
+      - name: Stage release bundle
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $stage = "dist\Fyb-obfuscation-$tag-win64"
+          New-Item -ItemType Directory -Force -Path "$stage\bin" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage\lib" | Out-Null
+          Copy-Item "build\Release\fyb.exe" "$stage\bin\fyb.exe"
+          Copy-Item "build\Release\fyb.lib" "$stage\lib\fyb.lib"
+          Copy-Item -Recurse "include" "$stage\include"
+          Copy-Item "README.md", "LICENSE", "CHANGELOG.md" "$stage\"
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\Fyb-obfuscation-$tag-win64.zip"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
